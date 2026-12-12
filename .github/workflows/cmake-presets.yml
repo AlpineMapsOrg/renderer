@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   msvc-debug:
-    runs-on: windows-2022
+    runs-on: windows-latest
     defaults:
       run:
         shell: powershell
@@ -40,7 +40,7 @@ jobs:
       run: |
         "SCCACHE_VERSION=v0.16.0" | Add-Content $env:GITHUB_ENV
         "ALP_CACHE_CONFIG=${{ matrix.preset }}" | Add-Content $env:GITHUB_ENV
-        "ALP_CACHE_TOOLCHAIN=msvc2022-qt-$env:QT_VERSION-sccache-v0.16.0" | Add-Content $env:GITHUB_ENV
+        "ALP_CACHE_TOOLCHAIN=msvc-latest-qt-$env:QT_VERSION-sccache-v0.16.0" | Add-Content $env:GITHUB_ENV
         "SCCACHE_DIR=${{ github.workspace }}\.sccache" | Add-Content $env:GITHUB_ENV
         "SCCACHE_CACHE_SIZE=500M" | Add-Content $env:GITHUB_ENV
 
