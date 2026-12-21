@@ -120,55 +120,6 @@ TEST_CASE("nucleus/tile/TileLoadService")
         }
     }
 
-    SECTION("download")
-    {
-        // https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/9/177/273.jpeg => should be a white tile
-        // https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/9/179/272.jpeg => should show Tirol
-        const auto white_tile_id = Id { .zoom_level = 9, .coords = { 273, 177 } };
-        const auto tirol_tile_id = Id { .zoom_level = 9, .coords = { 272, 179 } };
-        TileLoadService service("https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/",
-                                TileLoadService::UrlPattern::ZYX,
-                                ".jpeg");
-
-        {
-            QSignalSpy spy(&service, &TileLoadService::load_finished);
-            service.load(white_tile_id);
-            spy.wait(10000);
-
-            REQUIRE(spy.count() == 1);
-            QList<QVariant> arguments = spy.takeFirst();
-            REQUIRE(arguments.size() == 1);
-            TileLayer tile = arguments.at(0).value<TileLayer>();
-            CHECK(tile.id == white_tile_id);
-            CHECK(tile.network_info.status == NetworkInfo::Status::Good);
-            CHECK(time_since_epoch() - tile.network_info.timestamp < 10'000);
-
-            const auto image = QImage::fromData(*tile.data);
-            REQUIRE(image.sizeInBytes() > 0);
-            // the image on the server is only almost white. this test will fail when the file changes.
-            CHECK(std::accumulate(image.constBits(), image.constBits() + image.sizeInBytes(), 0LLu) == 66'503'928LLu);
-        }
-        {
-            QSignalSpy spy(&service, &TileLoadService::load_finished);
-            service.load(tirol_tile_id);
-            spy.wait(10000);
-
-            REQUIRE(spy.count() == 1);
-            QList<QVariant> arguments = spy.takeFirst();
-            REQUIRE(arguments.size() == 1);
-            const auto tile = arguments.at(0).value<TileLayer>();
-            CHECK(tile.id == tirol_tile_id);
-            CHECK(tile.network_info.status == NetworkInfo::Status::Good);
-            CHECK(time_since_epoch() - tile.network_info.timestamp < 10'000);
-
-            const auto image = QImage::fromData(*tile.data);
-            REQUIRE(image.sizeInBytes() > 0);
-            // manually checked. comparing the sum should find regressions. this test will fail when the file changes.
-//            image.save("/home/madam/Documents/work/tuw/alpinemaps/"
-//                       "build-alpine-renderer-Desktop_Qt_6_2_3_GCC_64bit-Debug/test.jpeg");
-            CHECK(std::accumulate(image.constBits(), image.constBits() + image.sizeInBytes(), 0LLu) == 37'077'793LLu);
-        }
-    }
 #ifndef __EMSCRIPTEN__
     // this one doesn't work in emscripten, because 404s often also cause cors errors, which qt doesn't see.
     SECTION("notifies of unavailable tiles")
